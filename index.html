@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Draw Challenge</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #111827;
+  color: white;
+  text-align: center;
+  padding: 12px;
+}
+.card {
+  background: #1f2937;
+  border-radius: 18px;
+  padding: 15px;
+  margin: 12px 0;
+}
+canvas {
+  background: white;
+  border-radius: 18px;
+  touch-action: none;
+  width: 100%;
+  max-width: 420px;
+  height: 420px;
+}
+button {
+  width: 100%;
+  padding: 14px;
+  margin: 6px 0;
+  font-size: 17px;
+  border: none;
+  border-radius: 14px;
+  font-weight: bold;
+}
+.green { background: #22c55e; }
+.red { background: #ef4444; }
+.blue { background: #60a5fa; }
+.yellow { background: #facc15; }
+</style>
+</head>
+<body>
+
+<h1>🎨 Draw Challenge</h1>
+
+<div class="card">
+  <h2 id="task">Задание: нарисуй кота 🐱</h2>
+  <p>Очки: <span id="score">0</span></p>
+  <p>Уровень: <span id="level">1</span></p>
+</div>
+
+<canvas id="canvas" width="420" height="420"></canvas>
+
+<div class="card">
+  <button class="green" onclick="checkDrawing()">✅ Готово</button>
+  <button class="red" onclick="clearCanvas()">🗑 Очистить</button>
+  <button class="blue" onclick="newTask()">🎲 Новое задание</button>
+</div>
+
+<div class="card" id="result">
+  Нарисуй задание и нажми “Готово”.
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) tg.expand();
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let drawing = false;
+let lines = 0;
+let score = Number(localStorage.getItem("score")) || 0;
+let level = Number(localStorage.getItem("level")) || 1;
+
+const tasks = [
+  "нарисуй кота 🐱",
+  "нарисуй собаку 🐶",
+  "нарисуй дом 🏠",
+  "нарисуй машину 🚗",
+  "нарисуй робота 🤖",
+  "нарисуй бургер 🍔",
+  "нарисуй дракона 🐉",
+  "нарисуй монстра 👾",
+  "нарисуй дерево 🌳",
+  "нарисуй космос 🚀"
+];
+
+let currentTask = tasks[0];
+
+document.getElementById("score").innerText = score;
+document.getElementById("level").innerText = level;
+
+ctx.lineWidth = 5;
+ctx.lineCap = "round";
+ctx.strokeStyle = "black";
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const touch = e.touches ? e.touches[0] : e;
+  return {
+    x: (touch.clientX - rect.left) * (canvas.width / rect.width),
+    y: (touch.clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+function startDraw(e) {
+  drawing = true;
+  const pos = getPos(e);
+  ctx.beginPath();
+  ctx.moveTo(pos.x, pos.y);
+}
+
+function draw(e) {
+  if (!drawing) return;
+  e.preventDefault();
+
+  const pos = getPos(e);
+  ctx.lineTo(pos.x, pos.y);
+  ctx.stroke();
+  lines++;
+}
+
+function stopDraw() {
+  drawing = false;
+}
+
+canvas.addEventListener("mousedown", startDraw);
+canvas.addEventListener("mousemove", draw);
+canvas.addEventListener("mouseup", stopDraw);
+
+canvas.addEventListener("touchstart", startDraw);
+canvas.addEventListener("touchmove", draw);
+canvas.addEventListener("touchend", stopDraw);
+
+function clearCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  lines = 0;
+  document.getElementById("result").innerHTML = "Поле очищено.";
+}
+
+function newTask() {
+  currentTask = tasks[Math.floor(Math.random() * tasks.length)];
+  document.getElementById("task").innerText = "Задание: " + currentTask;
+  clearCanvas();
+}
+
+function checkDrawing() {
+  let creativity = Math.floor(Math.random() * 31) + 60;
+  let details = Math.min(100, Math.floor(lines / 8));
+  let effort = lines > 50 ? 90 : lines > 20 ? 70 : 40;
+
+  let total = Math.floor((creativity + details + effort) / 3);
+
+  if (lines < 10) {
+    total = Math.floor(Math.random() * 20) + 10;
+  }
+
+  score += total;
+
+  if (score >= level * 300) {
+    level++;
+    alert("⭐ Новый уровень!");
+  }
+
+  localStorage.setItem("score", score);
+  localStorage.setItem("level", level);
+
+  document.getElementById("score").innerText = score;
+  document.getElementById("level").innerText = level;
+
+  document.getElementById("result").innerHTML = `
+    <h2>📊 Оценка</h2>
+    <p>Креатив: ${creativity}/100</p>
+    <p>Детали: ${details}/100</p>
+    <p>Старание: ${effort}/100</p>
+    <h3>Итого: +${total} очков</h3>
+  `;
+}
+
+newTask();
+</script>
+
+</body>
+</html>
