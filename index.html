@@ -48,9 +48,10 @@ button {
 <h1>🎨 Draw Challenge</h1>
 
 <div class="card">
-  <h2 id="task">Задание: нарисуй кота 🐱</h2>
+  <h2 id="task">Задание загружается...</h2>
   <p>Очки: <span id="score">0</span></p>
   <p>Уровень: <span id="level">1</span></p>
+  <p>Рекорд: <span id="best">0</span></p>
 </div>
 
 <canvas id="canvas" width="420" height="420"></canvas>
@@ -74,30 +75,65 @@ const ctx = canvas.getContext("2d");
 
 let drawing = false;
 let lines = 0;
-let score = Number(localStorage.getItem("score")) || 0;
-let level = Number(localStorage.getItem("level")) || 1;
 
-const tasks = [
-  "нарисуй кота 🐱",
-  "нарисуй собаку 🐶",
-  "нарисуй дом 🏠",
-  "нарисуй машину 🚗",
-  "нарисуй робота 🤖",
-  "нарисуй бургер 🍔",
-  "нарисуй дракона 🐉",
-  "нарисуй монстра 👾",
-  "нарисуй дерево 🌳",
-  "нарисуй космос 🚀"
+let score = Number(localStorage.getItem("draw_score")) || 0;
+let level = Number(localStorage.getItem("draw_level")) || 1;
+let best = Number(localStorage.getItem("draw_best")) || 0;
+
+const objects = [
+  "кота", "собаку", "дракона", "робота", "монстра", "дом", "машину",
+  "замок", "пиццу", "бургер", "самолёт", "ракету", "дерево",
+  "динозавра", "корабль", "единорога", "планету", "призрака",
+  "рыцаря", "сокровище", "акулу", "осьминога", "пирата", "ниндзя",
+  "супергероя", "скелета", "зомби", "гриб", "телефон", "компьютер",
+  "мороженое", "торт", "часы", "мяч", "медведя", "лису", "волка",
+  "слона", "жирафа", "панду"
 ];
 
-let currentTask = tasks[0];
+const styles = [
+  "смешного", "злого", "милого", "космического", "огромного",
+  "маленького", "магического", "пиксельного", "быстрого", "сонного",
+  "супергеройского", "подводного", "ледяного", "огненного",
+  "золотого", "страшного", "радужного", "невидимого", "роботического",
+  "глупого", "умного", "гигантского", "миниатюрного", "секретного"
+];
 
-document.getElementById("score").innerText = score;
-document.getElementById("level").innerText = level;
+const places = [
+  "в космосе", "в лесу", "в школе", "на острове", "в замке",
+  "под водой", "на луне", "в городе", "в пещере", "на кухне",
+  "в игре", "на пляже", "в пустыне", "на корабле", "в магазине",
+  "на крыше", "в метро", "в парке", "в облаках", "в лаборатории"
+];
+
+const actions = [
+  "который танцует", "который спит", "который ест бургер",
+  "который убегает", "который летит", "который строит дом",
+  "который прячется", "который смеётся", "который злится",
+  "который ищет сокровище", "который играет", "который спасает мир",
+  "который сломал кнопку", "который нашёл портал", "который стал королём"
+];
+
+const tasks = [];
+
+for (let i = 0; i < 1000; i++) {
+  const style = styles[Math.floor(Math.random() * styles.length)];
+  const object = objects[Math.floor(Math.random() * objects.length)];
+  const place = places[Math.floor(Math.random() * places.length)];
+  const action = actions[Math.floor(Math.random() * actions.length)];
+  tasks.push(`нарисуй ${style} ${object} ${place}, ${action}`);
+}
+
+let currentTask = "";
 
 ctx.lineWidth = 5;
 ctx.lineCap = "round";
 ctx.strokeStyle = "black";
+
+function updateUI() {
+  document.getElementById("score").innerText = score;
+  document.getElementById("level").innerText = level;
+  document.getElementById("best").innerText = best;
+}
 
 function getPos(e) {
   const rect = canvas.getBoundingClientRect();
@@ -132,6 +168,7 @@ function stopDraw() {
 canvas.addEventListener("mousedown", startDraw);
 canvas.addEventListener("mousemove", draw);
 canvas.addEventListener("mouseup", stopDraw);
+canvas.addEventListener("mouseleave", stopDraw);
 
 canvas.addEventListener("touchstart", startDraw);
 canvas.addEventListener("touchmove", draw);
@@ -151,27 +188,34 @@ function newTask() {
 
 function checkDrawing() {
   let creativity = Math.floor(Math.random() * 31) + 60;
-  let details = Math.min(100, Math.floor(lines / 8));
-  let effort = lines > 50 ? 90 : lines > 20 ? 70 : 40;
+  let details = Math.min(100, Math.floor(lines / 7));
+  let effort = lines > 80 ? 95 : lines > 50 ? 85 : lines > 25 ? 70 : 40;
 
   let total = Math.floor((creativity + details + effort) / 3);
 
   if (lines < 10) {
-    total = Math.floor(Math.random() * 20) + 10;
+    total = Math.floor(Math.random() * 15) + 5;
+    creativity = 20;
+    details = 10;
+    effort = 10;
   }
 
   score += total;
+
+  if (score > best) {
+    best = score;
+    localStorage.setItem("draw_best", best);
+  }
 
   if (score >= level * 300) {
     level++;
     alert("⭐ Новый уровень!");
   }
 
-  localStorage.setItem("score", score);
-  localStorage.setItem("level", level);
+  localStorage.setItem("draw_score", score);
+  localStorage.setItem("draw_level", level);
 
-  document.getElementById("score").innerText = score;
-  document.getElementById("level").innerText = level;
+  updateUI();
 
   document.getElementById("result").innerHTML = `
     <h2>📊 Оценка</h2>
@@ -179,9 +223,15 @@ function checkDrawing() {
     <p>Детали: ${details}/100</p>
     <p>Старание: ${effort}/100</p>
     <h3>Итого: +${total} очков</h3>
+    <p>Следующее задание через секунду...</p>
   `;
+
+  setTimeout(() => {
+    newTask();
+  }, 1200);
 }
 
+updateUI();
 newTask();
 </script>
 
